@@ -5,13 +5,19 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.mediahub.error.NotFoundException;
-import ru.mediahub.podcast.PodcastResponse.EpisodeResponse;
+import ru.mediahub.podcast.dto.EpisodeRequest;
+import ru.mediahub.podcast.dto.EpisodeUpdateRequest;
+import ru.mediahub.podcast.dto.PodcastRequest;
+import ru.mediahub.podcast.dto.PodcastResponse.EpisodeResponse;
+import ru.mediahub.podcast.dto.PodcastResponse;
+import ru.mediahub.podcast.dto.PodcastSummary;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
-class PodcastService {
+public class PodcastService {
     private final PodcastRepository podcasts;
 
     PodcastService(PodcastRepository podcasts) {
@@ -21,7 +27,7 @@ class PodcastService {
     @Transactional
     public PodcastResponse create(PodcastRequest request) {
         Podcast podcast = new Podcast(request.title(), episodeDetails(request));
-        return PodcastResponse.from(podcasts.save(podcast));
+        return podcastResponse(podcasts.save(podcast));
     }
 
     public Page<PodcastSummary> list(Pageable pageable) {
@@ -29,14 +35,14 @@ class PodcastService {
     }
 
     public PodcastResponse get(long id) {
-        return PodcastResponse.from(find(id));
+        return podcastResponse(find(id));
     }
 
     @Transactional
     public PodcastResponse replace(long id, PodcastRequest request) {
         Podcast podcast = find(id);
         podcast.replace(request.title(), episodeDetails(request));
-        return PodcastResponse.from(podcast);
+        return podcastResponse(podcast);
     }
 
     @Transactional
@@ -46,26 +52,41 @@ class PodcastService {
 
     @Transactional
     public EpisodeResponse addEpisode(long id, EpisodeRequest request) {
-        return EpisodeResponse.from(find(id).addEpisode(detailsOf(request)));
+        return episodeResponse(find(id).addEpisode(detailsOf(request)));
     }
 
     public List<EpisodeResponse> listEpisodes(long id) {
-        return PodcastResponse.episodesFrom(find(id));
+        return episodesFrom(find(id));
     }
 
     public EpisodeResponse getEpisode(long id, int number) {
-        return EpisodeResponse.from(find(id).getEpisode(number));
+        return episodeResponse(find(id).getEpisode(number));
     }
 
     @Transactional
     public EpisodeResponse replaceEpisode(long id, int number, EpisodeUpdateRequest request) {
-        return EpisodeResponse.from(find(id).replaceEpisode(
+        return episodeResponse(find(id).replaceEpisode(
                 new Episode.Details(number, request.title(), request.audioUrl(), request.durationSeconds())));
     }
 
     @Transactional
     public void deleteEpisode(long id, int number) {
         find(id).deleteEpisode(number);
+    }
+
+    private static EpisodeResponse episodeResponse(Episode episode) {
+        return new EpisodeResponse(episode.getNumber(), episode.getTitle(), episode.getAudioUrl(), episode.getDurationSeconds());
+    }
+
+    private static PodcastResponse podcastResponse(Podcast podcast) {
+        return new PodcastResponse(podcast.getId(), podcast.getTitle(), episodesFrom(podcast));
+    }
+
+    private static List<EpisodeResponse> episodesFrom(Podcast podcast) {
+        return podcast.getEpisodes().stream()
+                .sorted(Comparator.comparingInt(Episode::getNumber))
+                .map(PodcastService::episodeResponse)
+                .toList();
     }
 
     private static List<Episode.Details> episodeDetails(PodcastRequest request) {

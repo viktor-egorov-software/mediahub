@@ -1,4 +1,4 @@
-package ru.mediahub.podcast;
+package ru.mediahub.podcast.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

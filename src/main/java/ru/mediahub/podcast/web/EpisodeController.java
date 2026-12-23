@@ -1,4 +1,4 @@
-package ru.mediahub.podcast;
+package ru.mediahub.podcast.web;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import ru.mediahub.podcast.PodcastResponse.EpisodeResponse;
+import ru.mediahub.podcast.PodcastService;
+import ru.mediahub.podcast.dto.EpisodeRequest;
+import ru.mediahub.podcast.dto.EpisodeUpdateRequest;
+import ru.mediahub.podcast.dto.PodcastResponse.EpisodeResponse;
 
 import java.net.URI;
 import java.util.List;

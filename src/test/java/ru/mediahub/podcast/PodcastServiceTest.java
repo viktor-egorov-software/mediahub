@@ -7,7 +7,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import ru.mediahub.error.NotFoundException;
-import ru.mediahub.podcast.PodcastResponse.EpisodeResponse;
+import ru.mediahub.podcast.dto.EpisodeRequest;
+import ru.mediahub.podcast.dto.EpisodeUpdateRequest;
+import ru.mediahub.podcast.dto.PodcastRequest;
+import ru.mediahub.podcast.dto.PodcastResponse.EpisodeResponse;
+import ru.mediahub.podcast.dto.PodcastResponse;
 
 import java.util.List;
 import java.util.Optional;
