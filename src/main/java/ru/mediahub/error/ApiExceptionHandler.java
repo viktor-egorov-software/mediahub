@@ -13,11 +13,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import ru.mediahub.podcast.DuplicateEpisodeNumberException;
+
 import java.util.List;
 
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     record FieldViolation(String field, String message) {
+    }
+
+    @ExceptionHandler(DuplicateEpisodeNumberException.class)
+    ProblemDetail duplicateEpisodeNumber(DuplicateEpisodeNumberException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        problem.setProperty("errors", List.of(new FieldViolation("episodes", exception.getMessage())));
+        return problem;
     }
 
     @ExceptionHandler(NotFoundException.class)
