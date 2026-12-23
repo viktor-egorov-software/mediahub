@@ -1,18 +1,24 @@
 package ru.mediahub.video;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.mediahub.content.ContentDeleted;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
 
 @Service
 @Transactional(readOnly = true)
 class VideoService {
     private final VideoRepository videos;
+    private final ApplicationEventPublisher events;
 
-    VideoService(VideoRepository videos) {
+    VideoService(VideoRepository videos, ApplicationEventPublisher events) {
         this.videos = videos;
+        this.events = events;
     }
 
     @Transactional
@@ -39,6 +45,7 @@ class VideoService {
     @Transactional
     public void delete(long id) {
         videos.delete(find(id));
+        events.publishEvent(new ContentDeleted(new ContentRef(ContentType.VIDEOS, id)));
     }
 
     private Video find(long id) {

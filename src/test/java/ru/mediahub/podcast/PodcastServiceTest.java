@@ -5,7 +5,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import ru.mediahub.content.ContentDeleted;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
 import ru.mediahub.podcast.dto.EpisodeRequest;
 import ru.mediahub.podcast.dto.EpisodeUpdateRequest;
@@ -27,6 +31,8 @@ import static org.mockito.Mockito.when;
 class PodcastServiceTest {
     @Mock
     PodcastRepository repository;
+    @Mock
+    ApplicationEventPublisher events;
     @InjectMocks
     PodcastService service;
 
@@ -169,6 +175,7 @@ class PodcastServiceTest {
         service.delete(7);
 
         verify(repository).delete(podcast);
+        verify(events).publishEvent(new ContentDeleted(new ContentRef(ContentType.PODCASTS, 7)));
     }
 
     @Test

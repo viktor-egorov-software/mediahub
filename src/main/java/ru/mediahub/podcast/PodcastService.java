@@ -1,9 +1,13 @@
 package ru.mediahub.podcast;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.mediahub.content.ContentDeleted;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
 import ru.mediahub.podcast.dto.EpisodeRequest;
 import ru.mediahub.podcast.dto.EpisodeUpdateRequest;
@@ -19,9 +23,11 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class PodcastService {
     private final PodcastRepository podcasts;
+    private final ApplicationEventPublisher events;
 
-    PodcastService(PodcastRepository podcasts) {
+    PodcastService(PodcastRepository podcasts, ApplicationEventPublisher events) {
         this.podcasts = podcasts;
+        this.events = events;
     }
 
     @Transactional
@@ -48,6 +54,7 @@ public class PodcastService {
     @Transactional
     public void delete(long id) {
         podcasts.delete(find(id));
+        events.publishEvent(new ContentDeleted(new ContentRef(ContentType.PODCASTS, id)));
     }
 
     @Transactional

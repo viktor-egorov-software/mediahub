@@ -5,7 +5,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import ru.mediahub.content.ContentDeleted;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
 
 import java.time.LocalDate;
@@ -21,6 +25,8 @@ import static org.mockito.Mockito.when;
 class ArticleServiceTest {
     @Mock
     ArticleRepository repository;
+    @Mock
+    ApplicationEventPublisher events;
     @InjectMocks
     ArticleService service;
 
@@ -47,6 +53,7 @@ class ArticleServiceTest {
         assertThat(service.get(7)).isEqualTo(response);
         service.delete(7);
         verify(repository).delete(article);
+        verify(events).publishEvent(new ContentDeleted(new ContentRef(ContentType.ARTICLES, 7)));
     }
 
     @Test
