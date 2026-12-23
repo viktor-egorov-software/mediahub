@@ -31,7 +31,9 @@ class PodcastServiceTest {
     private final EpisodeRequest updated = new EpisodeRequest(2, "Новый", "https://example.org/new", 120);
 
     private Podcast existingPodcast() {
-        Podcast podcast = new Podcast("Подкаст", List.of(first, second));
+        Podcast podcast = new Podcast("Подкаст", List.of(
+                new Episode.Details(first.number(), first.title(), first.audioUrl(), first.durationSeconds()),
+                new Episode.Details(second.number(), second.title(), second.audioUrl(), second.durationSeconds())));
         ReflectionTestUtils.setField(podcast, "id", 7L);
         when(repository.findById(7L)).thenReturn(Optional.of(podcast));
         return podcast;
@@ -92,6 +94,68 @@ class PodcastServiceTest {
         service.replace(7, new PodcastRequest("Подкаст", List.of()));
 
         assertThat(service.get(7).episodes()).isEmpty();
+    }
+
+    @Test
+    void addsAndReadsEpisodeInNumberOrder() {
+        existingPodcast();
+        var request = new EpisodeRequest(16, "Выпуск", "https://example.org/16", 30);
+
+        var created = service.addEpisode(7, request);
+
+        assertThat(created).isEqualTo(new EpisodeResponse(16, "Выпуск", "https://example.org/16", 30));
+        assertThat(service.getEpisode(7, 16)).isEqualTo(created);
+        assertThat(service.listEpisodes(7)).extracting(EpisodeResponse::number).containsExactly(1, 2, 16);
+        assertThat(service.get(7).episodes()).isEqualTo(service.listEpisodes(7));
+    }
+
+    @Test
+    void rejectsDuplicateEpisodeWithoutOverwritingExistingData() {
+        existingPodcast();
+        var before = service.get(7);
+
+        assertThatThrownBy(() -> service.addEpisode(7, updated)).isInstanceOf(DuplicateEpisodeNumberException.class);
+
+        assertThat(service.get(7)).isEqualTo(before);
+    }
+
+    @Test
+    void replacesOnlySelectedEpisodeInPlace() {
+        var podcast = existingPodcast();
+        var original = podcast.getEpisode(2);
+        var unchanged = service.getEpisode(7, 1);
+        var request = new EpisodeUpdateRequest("Новый", "https://example.org/new", 120);
+
+        var result = service.replaceEpisode(7, 2, request);
+
+        assertThat(result).isEqualTo(new EpisodeResponse(2, "Новый", "https://example.org/new", 120));
+        assertThat(podcast.getEpisode(2)).isSameAs(original);
+        assertThat(service.listEpisodes(7)).containsExactly(unchanged, result);
+    }
+
+    @Test
+    void deletesOnlySelectedEpisodeAndRejectsOperationsOnMissingNumber() {
+        existingPodcast();
+        var unchanged = service.getEpisode(7, 1);
+        var request = new EpisodeUpdateRequest("Новый", "https://example.org/new", 120);
+
+        service.deleteEpisode(7, 2);
+
+        assertThatThrownBy(() -> service.getEpisode(7, 2)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.replaceEpisode(7, 2, request)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.deleteEpisode(7, 2)).isInstanceOf(NotFoundException.class);
+        assertThat(service.listEpisodes(7)).containsExactly(unchanged);
+    }
+
+    @Test
+    void rejectsEpisodeOperationsOnMissingPodcast() {
+        var request = new EpisodeUpdateRequest("Новый", "https://example.org/new", 120);
+
+        assertThatThrownBy(() -> service.addEpisode(7, first)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.listEpisodes(7)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.getEpisode(7, 1)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.replaceEpisode(7, 1, request)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.deleteEpisode(7, 1)).isInstanceOf(NotFoundException.class);
     }
 
     @Test

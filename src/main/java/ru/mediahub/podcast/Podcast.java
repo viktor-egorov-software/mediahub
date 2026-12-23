@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MapKey;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import ru.mediahub.error.NotFoundException;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -30,24 +31,53 @@ class Podcast {
     protected Podcast() {
     }
 
-    Podcast(String title, List<EpisodeRequest> requests) {
-        replace(title, requests);
+    Podcast(String title, List<Episode.Details> incoming) {
+        replace(title, incoming);
     }
 
-    void replace(String title, List<EpisodeRequest> requests) {
+    void replace(String title, List<Episode.Details> incoming) {
         var numbers = new HashSet<Integer>();
-        for (var request : requests) {
-            if (!numbers.add(request.number())) {
-                throw new DuplicateEpisodeNumberException(request.number());
+        for (var details : incoming) {
+            if (!numbers.add(details.number())) {
+                throw new DuplicateEpisodeNumberException(details.number(), "episodes");
             }
         }
 
         this.title = title;
         episodes.keySet().retainAll(numbers);
-        for (var request : requests) {
-            Episode episode = episodes.computeIfAbsent(request.number(), number -> new Episode(this, number));
-            episode.replace(request.title(), request.audioUrl(), request.durationSeconds());
+        for (var details : incoming) {
+            Episode episode = episodes.computeIfAbsent(details.number(), number -> new Episode(this, number));
+            episode.replace(details.title(), details.audioUrl(), details.durationSeconds());
         }
+    }
+
+    Episode addEpisode(Episode.Details details) {
+        if (episodes.containsKey(details.number())) {
+            throw new DuplicateEpisodeNumberException(details.number(), "number");
+        }
+        Episode episode = new Episode(this, details.number());
+        episode.replace(details.title(), details.audioUrl(), details.durationSeconds());
+        episodes.put(details.number(), episode);
+        return episode;
+    }
+
+    Episode getEpisode(int number) {
+        Episode episode = episodes.get(number);
+        if (episode == null) {
+            throw new NotFoundException("Эпизод " + number + " подкаста с id " + id + " не найден");
+        }
+        return episode;
+    }
+
+    Episode replaceEpisode(Episode.Details details) {
+        Episode episode = getEpisode(details.number());
+        episode.replace(details.title(), details.audioUrl(), details.durationSeconds());
+        return episode;
+    }
+
+    void deleteEpisode(int number) {
+        getEpisode(number);
+        episodes.remove(number);
     }
 
     Long getId() {

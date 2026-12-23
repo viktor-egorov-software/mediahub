@@ -25,7 +25,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DuplicateEpisodeNumberException.class)
     ProblemDetail duplicateEpisodeNumber(DuplicateEpisodeNumberException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        problem.setProperty("errors", List.of(new FieldViolation("episodes", exception.getMessage())));
+        problem.setProperty("errors", List.of(new FieldViolation(exception.getField(), exception.getMessage())));
         return problem;
     }
 

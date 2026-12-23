@@ -50,4 +50,7 @@ class Episode {
     int getDurationSeconds() {
         return durationSeconds;
     }
+
+    record Details(int number, String title, String audioUrl, int durationSeconds) {
+    }
 }
