@@ -1,5 +1,8 @@
 package ru.mediahub.podcast;
 
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 
 @Service
+@CacheConfig(cacheNames = "podcasts")
 @Transactional(readOnly = true)
 public class PodcastService {
     private final PodcastRepository podcasts;
@@ -40,11 +44,13 @@ public class PodcastService {
         return podcasts.findAllBy(pageable);
     }
 
+    @Cacheable
     public PodcastResponse get(long id) {
         return podcastResponse(find(id));
     }
 
     @Transactional
+    @CacheEvict(key = "#id")
     public PodcastResponse replace(long id, PodcastRequest request) {
         Podcast podcast = find(id);
         podcast.replace(request.title(), episodeDetails(request));
@@ -52,12 +58,14 @@ public class PodcastService {
     }
 
     @Transactional
+    @CacheEvict
     public void delete(long id) {
         podcasts.delete(find(id));
         events.publishEvent(new ContentDeleted(new ContentRef(ContentType.PODCASTS, id)));
     }
 
     @Transactional
+    @CacheEvict(key = "#id")
     public EpisodeResponse addEpisode(long id, EpisodeRequest request) {
         return episodeResponse(find(id).addEpisode(detailsOf(request)));
     }
@@ -71,12 +79,14 @@ public class PodcastService {
     }
 
     @Transactional
+    @CacheEvict(key = "#id")
     public EpisodeResponse replaceEpisode(long id, int number, EpisodeUpdateRequest request) {
         return episodeResponse(find(id).replaceEpisode(
                 new Episode.Details(number, request.title(), request.audioUrl(), request.durationSeconds())));
     }
 
     @Transactional
+    @CacheEvict(key = "#id")
     public void deleteEpisode(long id, int number) {
         find(id).deleteEpisode(number);
     }

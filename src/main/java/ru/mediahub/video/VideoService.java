@@ -1,5 +1,8 @@
 package ru.mediahub.video;
 
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +14,7 @@ import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
 
 @Service
+@CacheConfig(cacheNames = "videos")
 @Transactional(readOnly = true)
 class VideoService {
     private final VideoRepository videos;
@@ -31,11 +35,13 @@ class VideoService {
         return videos.findAll(pageable).map(VideoResponse::from);
     }
 
+    @Cacheable
     public VideoResponse get(long id) {
         return VideoResponse.from(find(id));
     }
 
     @Transactional
+    @CacheEvict(key = "#id")
     public VideoResponse replace(long id, VideoRequest request) {
         Video video = find(id);
         video.replace(request.title(), request.url(), request.durationSeconds());
@@ -43,6 +49,7 @@ class VideoService {
     }
 
     @Transactional
+    @CacheEvict
     public void delete(long id) {
         videos.delete(find(id));
         events.publishEvent(new ContentDeleted(new ContentRef(ContentType.VIDEOS, id)));

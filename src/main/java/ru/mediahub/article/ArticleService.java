@@ -1,5 +1,8 @@
 package ru.mediahub.article;
 
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +14,7 @@ import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
 
 @Service
+@CacheConfig(cacheNames = "articles")
 @Transactional(readOnly = true)
 class ArticleService {
     private final ArticleRepository articles;
@@ -31,11 +35,13 @@ class ArticleService {
         return articles.findAllBy(pageable);
     }
 
+    @Cacheable
     public ArticleResponse get(long id) {
         return ArticleResponse.from(find(id));
     }
 
     @Transactional
+    @CacheEvict(key = "#id")
     public ArticleResponse replace(long id, ArticleRequest request) {
         Article article = find(id);
         article.replace(request.title(), request.text(), request.author(), request.publicationDate());
@@ -43,6 +49,7 @@ class ArticleService {
     }
 
     @Transactional
+    @CacheEvict
     public void delete(long id) {
         articles.delete(find(id));
         events.publishEvent(new ContentDeleted(new ContentRef(ContentType.ARTICLES, id)));

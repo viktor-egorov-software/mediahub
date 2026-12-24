@@ -6,13 +6,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mediahub.MongoTestConfiguration;
 import ru.mediahub.RedisTestConfiguration;
 import ru.mediahub.podcast.dto.EpisodeRequest;
+import ru.mediahub.podcast.dto.EpisodeUpdateRequest;
 import ru.mediahub.podcast.dto.PodcastRequest;
 import ru.mediahub.podcast.dto.PodcastResponse;
 import ru.mediahub.podcast.dto.PodcastResponse.EpisodeResponse;
@@ -34,6 +37,30 @@ class PodcastIntegrationTest {
     PodcastService podcasts;
     @Autowired
     JdbcTemplate jdbc;
+
+    @Test
+    void evictsPodcastOnlyAfterEpisodeChangesCommit(@Autowired TransactionTemplate transaction,
+                                                     @Autowired StringRedisTemplate redis) {
+        var original = createPodcast();
+        long id = original.id();
+        String key = "podcasts::" + id;
+        assertThat(podcasts.get(id)).isEqualTo(original);
+
+        transaction.executeWithoutResult(status -> {
+            podcasts.addEpisode(id, new EpisodeRequest(3, "Third", "https://example.org/3", 30));
+            assertThat(redis.hasKey(key)).isTrue();
+        });
+        assertThat(redis.hasKey(key)).isFalse();
+        assertThat(podcasts.get(id).episodes()).endsWith(new EpisodeResponse(3, "Third", "https://example.org/3", 30));
+
+        var edited = podcasts.replaceEpisode(id, 3, new EpisodeUpdateRequest("Edited", "https://example.org/edit", 40));
+        assertThat(redis.hasKey(key)).isFalse();
+        assertThat(podcasts.get(id).episodes()).endsWith(edited);
+
+        podcasts.deleteEpisode(id, 3);
+        assertThat(redis.hasKey(key)).isFalse();
+        assertThat(podcasts.get(id)).isEqualTo(original);
+    }
 
     @Test
     void replacesEpisodesAndRemovesOmittedRows() {
