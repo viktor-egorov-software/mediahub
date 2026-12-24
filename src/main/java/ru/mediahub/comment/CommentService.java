@@ -1,5 +1,7 @@
 package ru.mediahub.comment;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionalEventListener;
 import ru.mediahub.content.ContentDeleted;
@@ -10,8 +12,9 @@ import ru.mediahub.error.NotFoundException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 class CommentService {
@@ -25,33 +28,36 @@ class CommentService {
 
     CommentResponse create(ContentRef content, String parentId, CommentRequest request) {
         requireContent(content);
-        if (parentId != null && !comments.existsByIdAndContent(parentId, content)) {
-            throw new NotFoundException("Родительский комментарий не найден");
+        String rootId = null;
+        if (parentId != null) {
+            rootId = comments.findByIdAndContent(parentId, content)
+                    .map(parent -> parent.parentId() == null ? parent.id() : parent.rootId())
+                    .orElseThrow(() -> new NotFoundException("Родительский комментарий не найден"));
         }
 
-        var comment = new Comment(null, content, parentId, request.text(), request.metadata(),
+        var comment = new Comment(null, content, parentId, rootId, request.text(), request.metadata(),
                 Instant.now().truncatedTo(ChronoUnit.MILLIS));
-        return CommentResponse.from(comments.insert(comment));
+        return CommentResponse.from(comments.insert(comment), List.of());
     }
 
-    List<CommentResponse> tree(ContentRef content) {
+    Page<CommentResponse> tree(ContentRef content, Pageable pageable) {
         requireContent(content);
-        var discussion = comments.findAllByContentOrderByCreatedAtAscIdAsc(content);
-        var nodes = new HashMap<String, CommentResponse>();
-        for (Comment comment : discussion) {
-            nodes.put(comment.id(), CommentResponse.from(comment));
+        var roots = comments.findByContentAndParentIdIsNullOrderByCreatedAtAscIdAsc(content, pageable);
+        var ids = roots.stream().map(Comment::id).toList();
+        if (ids.isEmpty()) {
+            return roots.map(root -> CommentResponse.from(root, List.of()));
         }
+        var children = comments.findByContentAndRootIdInOrderByCreatedAtAscIdAsc(content, ids).stream()
+                .collect(Collectors.groupingBy(Comment::parentId));
+        return roots.map(root -> response(root, children));
+    }
 
-        var roots = new ArrayList<CommentResponse>();
-        for (Comment comment : discussion) {
-            var node = nodes.get(comment.id());
-            if (comment.parentId() == null) {
-                roots.add(node);
-            } else {
-                nodes.get(comment.parentId()).replies().add(node);
-            }
+    private CommentResponse response(Comment comment, Map<String, List<Comment>> children) {
+        var replies = new ArrayList<CommentResponse>();
+        for (var child : children.getOrDefault(comment.id(), List.of())) {
+            replies.add(response(child, children));
         }
-        return roots;
+        return CommentResponse.from(comment, replies);
     }
 
     private void requireContent(ContentRef content) {
