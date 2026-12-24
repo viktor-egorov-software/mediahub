@@ -11,6 +11,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mediahub.MongoTestConfiguration;
+import ru.mediahub.RedisTestConfiguration;
 import ru.mediahub.podcast.dto.EpisodeRequest;
 import ru.mediahub.podcast.dto.PodcastRequest;
 import ru.mediahub.podcast.dto.PodcastResponse;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Testcontainers
-@Import(MongoTestConfiguration.class)
+@Import({MongoTestConfiguration.class, RedisTestConfiguration.class})
 class PodcastIntegrationTest {
     @Container
     @ServiceConnection

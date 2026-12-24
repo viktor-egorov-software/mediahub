@@ -12,6 +12,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mediahub.MongoTestConfiguration;
+import ru.mediahub.RedisTestConfiguration;
 import ru.mediahub.content.ContentRef;
 import ru.mediahub.content.ContentType;
 import ru.mediahub.error.NotFoundException;
@@ -27,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Testcontainers
-@Import(MongoTestConfiguration.class)
+@Import({MongoTestConfiguration.class, RedisTestConfiguration.class})
 class CommentIntegrationTest {
     @Container
     @ServiceConnection
