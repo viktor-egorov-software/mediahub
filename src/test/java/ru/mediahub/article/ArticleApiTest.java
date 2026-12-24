@@ -1,7 +1,6 @@
 package ru.mediahub.article;
 
 import io.restassured.response.Response;
-import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +16,7 @@ import ru.mediahub.MongoTestConfiguration;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
+import static ru.mediahub.ApiAssertions.problem;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -133,9 +133,4 @@ class ArticleApiTest {
         request().get(BASE).then().statusCode(200).body("content", empty());
     }
 
-    private ValidatableResponse problem(Response response, int status, String path) {
-        return response.then().statusCode(status).contentType("application/problem+json")
-                .body("type", not(blankOrNullString()), "title", not(blankOrNullString()),
-                        "status", equalTo(status), "detail", not(blankOrNullString()), "instance", equalTo(path));
-    }
 }

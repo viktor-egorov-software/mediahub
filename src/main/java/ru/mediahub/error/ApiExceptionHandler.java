@@ -7,10 +7,12 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import ru.mediahub.podcast.DuplicateEpisodeNumberException;
@@ -37,11 +39,27 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(ex, validationProblem(status, ex.getFieldErrors()), headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var fields = ex.getBeanResults().stream()
+                .flatMap(result -> result.getFieldErrors().stream())
+                .toList();
+        if (fields.isEmpty()) {
+            return super.handleHandlerMethodValidationException(ex, headers, status, request);
+        }
+        return handleExceptionInternal(ex, validationProblem(status, fields), headers, status, request);
+    }
+
+    private static ProblemDetail validationProblem(HttpStatusCode status, List<FieldError> fields) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Проверьте поля запроса");
-        problem.setProperty("errors", ex.getBindingResult().getFieldErrors().stream()
+        problem.setProperty("errors", fields.stream()
                 .map(error -> new FieldViolation(error.getField(), error.getDefaultMessage()))
                 .toList());
-        return handleExceptionInternal(ex, problem, headers, status, request);
+        return problem;
     }
 
     @Override
