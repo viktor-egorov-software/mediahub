@@ -1,5 +1,6 @@
 package ru.mediahub;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static ru.mediahub.ApiAssertions.problem;
 
@@ -36,6 +38,38 @@ class CatalogApiTest {
 
     private RequestSpecification request() {
         return given().port(port).contentType("application/json");
+    }
+
+    @Test
+    void exposesSwaggerUiAndOpenApiContracts() {
+        request().get("/swagger-ui/index.html").then().statusCode(200).contentType("text/html");
+
+        var doc = request().get("/v3/api-docs").then().statusCode(200).extract().as(JsonNode.class);
+        var paths = doc.path("paths");
+        assertThat(paths.findValues("operationId")).hasSize(24);
+        paths.properties().forEach(path -> path.getValue().properties().forEach(operation -> {
+            String method = operation.getKey();
+            var responses = operation.getValue().path("responses");
+            if (method.equals("delete")) {
+                assertThat(responses.has("204")).isTrue();
+            } else {
+                String status = method.equals("post") ? "201" : "200";
+                assertThat(responses.path(status).path("content").has("application/json"))
+                        .as("%s %s", method, path.getKey()).isTrue();
+            }
+            if (!path.getKey().equals("/api/rankings/views")) {
+                assertProblemResponse(responses.path("400"));
+            }
+            if (path.getKey().contains("{id}")) {
+                assertProblemResponse(responses.path("404"));
+            }
+        }));
+        assertThat(doc.at("/components/schemas/ProblemDetail/properties/errors/type").asText()).isEqualTo("array");
+    }
+
+    private static void assertProblemResponse(JsonNode response) {
+        assertThat(response.path("content").path("application/problem+json").path("schema").path("$ref").asText())
+                .isEqualTo("#/components/schemas/ProblemDetail");
     }
 
     @Test

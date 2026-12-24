@@ -1,0 +1,355 @@
+{
+  "info": {
+    "name": "MediaHub",
+    "description": "Запускайте по порядку. Созданные материалы удаляются в конце.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "articleId",
+      "value": ""
+    },
+    {
+      "key": "videoId",
+      "value": ""
+    },
+    {
+      "key": "podcastId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const status = {GET: 200, POST: 201, PUT: 200, DELETE: 204}[pm.request.method];",
+          "pm.test(`Статус ${status}`, () => pm.response.to.have.status(status));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Создать статью",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/articles",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Весна\",\n  \"text\": \"Начало весны\",\n  \"author\": \"Пётр\",\n  \"publicationDate\": \"2026-03-01\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) pm.collectionVariables.set('articleId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Список статей",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/articles"
+      }
+    },
+    {
+      "name": "Получить статью",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/articles/{{articleId}}"
+      }
+    },
+    {
+      "name": "Заменить статью",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/articles/{{articleId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Весна (вторая редакция)\",\n  \"text\": \"Начало весны\",\n  \"author\": \"Пётр\",\n  \"publicationDate\": \"2026-03-01\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Создать видео",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/videos",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Двор\",\n  \"url\": \"https://example.org/yard.mp4\",\n  \"durationSeconds\": 75\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) pm.collectionVariables.set('videoId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Список видео",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/videos"
+      }
+    },
+    {
+      "name": "Получить видео",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/videos/{{videoId}}"
+      }
+    },
+    {
+      "name": "Заменить видео",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/videos/{{videoId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Двор (вторая редакция)\",\n  \"url\": \"https://example.org/yard.mp4\",\n  \"durationSeconds\": 75\n}"
+        }
+      }
+    },
+    {
+      "name": "Создать подкаст",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/podcasts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Беседы\",\n  \"episodes\": []\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) pm.collectionVariables.set('podcastId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Список подкастов",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/podcasts"
+      }
+    },
+    {
+      "name": "Получить подкаст",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}"
+      }
+    },
+    {
+      "name": "Заменить подкаст",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Беседы (вторая редакция)\",\n  \"episodes\": []\n}"
+        }
+      }
+    },
+    {
+      "name": "Создать эпизод",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"number\": 1,\n  \"title\": \"Первая встреча\",\n  \"audioUrl\": \"https://example.org/meeting.mp3\",\n  \"durationSeconds\": 125\n}"
+        }
+      }
+    },
+    {
+      "name": "Список эпизодов",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes"
+      }
+    },
+    {
+      "name": "Получить эпизод",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/1"
+      }
+    },
+    {
+      "name": "Заменить эпизод",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Первая встреча (вторая редакция)\",\n  \"audioUrl\": \"https://example.org/meeting.mp3\",\n  \"durationSeconds\": 125\n}"
+        }
+      }
+    },
+    {
+      "name": "Добавить комментарий",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/articles/{{articleId}}/comments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Когда выйдет продолжение?\",\n  \"metadata\": {\n    \"author\": \"Анна\"\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) pm.collectionVariables.set('commentId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ответить на комментарий",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/articles/{{articleId}}/comments/{{commentId}}/replies",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"В апреле.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Прочитать обсуждение",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/articles/{{articleId}}/comments"
+      }
+    },
+    {
+      "name": "Рейтинг за час",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/rankings/views"
+      }
+    },
+    {
+      "name": "Удалить эпизод",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}/episodes/1"
+      }
+    },
+    {
+      "name": "Удалить подкаст",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/podcasts/{{podcastId}}"
+      }
+    },
+    {
+      "name": "Удалить статью",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/articles/{{articleId}}"
+      }
+    },
+    {
+      "name": "Удалить видео",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/videos/{{videoId}}"
+      }
+    }
+  ]
+}

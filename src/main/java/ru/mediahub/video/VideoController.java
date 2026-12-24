@@ -1,6 +1,12 @@
 package ru.mediahub.video;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,11 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import ru.mediahub.content.ContentRef;
 import ru.mediahub.content.ContentType;
+import ru.mediahub.error.ApiProblem;
 import ru.mediahub.ranking.ViewRanking;
 
 import java.net.URI;
 import java.util.Set;
 
+@Tag(name = "Видео")
+@ApiProblem.BadRequest
 @RestController
 @RequestMapping("/api/videos")
 class VideoController {
@@ -36,14 +45,20 @@ class VideoController {
         this.videos = videos;
     }
 
+    @Operation(summary = "Создать видео")
+    @ApiResponse(responseCode = "201", description = "Ресурс создан", useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "Путь к созданному ресурсу", schema = @Schema(type = "string")))
     @PostMapping
     ResponseEntity<VideoResponse> create(@Valid @RequestBody VideoRequest request) {
         VideoResponse video = videos.create(request);
         return ResponseEntity.created(URI.create("/api/videos/" + video.id())).body(video);
     }
 
+    @Operation(summary = "Страница видео",
+            description = "Сортировка по id, title, url или durationSeconds. По умолчанию по убыванию id.")
+    @ApiResponse(responseCode = "200", description = "Успешный ответ", useReturnTypeSchema = true)
     @GetMapping
-    Page<VideoResponse> list(Pageable pageable) {
+    Page<VideoResponse> list(@ParameterObject Pageable pageable) {
         Sort sort = pageable.getSort();
         for (Sort.Order order : sort) {
             if (!SORT_FIELDS.contains(order.getProperty())) {
@@ -57,6 +72,9 @@ class VideoController {
         return videos.list(PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort));
     }
 
+    @Operation(summary = "Получить видео")
+    @ApiProblem.NotFound
+    @ApiResponse(responseCode = "200", description = "Успешный ответ", useReturnTypeSchema = true)
     @GetMapping("/{id}")
     VideoResponse get(@PathVariable("id") long id) {
         VideoResponse response = videos.get(id);
@@ -64,11 +82,16 @@ class VideoController {
         return response;
     }
 
+    @Operation(summary = "Заменить видео")
+    @ApiProblem.NotFound
+    @ApiResponse(responseCode = "200", description = "Успешный ответ", useReturnTypeSchema = true)
     @PutMapping("/{id}")
     VideoResponse replace(@PathVariable("id") long id, @Valid @RequestBody VideoRequest request) {
         return videos.replace(id, request);
     }
 
+    @Operation(summary = "Удалить видео")
+    @ApiProblem.NotFound
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable("id") long id) {
