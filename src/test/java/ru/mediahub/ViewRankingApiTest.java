@@ -28,6 +28,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.when;
+import static ru.mediahub.ApiAssertions.problem;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -92,6 +93,27 @@ class ViewRankingApiTest {
                 Map.of("type", "articles", "id", article, "views", 2),
                 Map.of("type", "videos", "id", video, "views", 2),
                 Map.of("type", "podcasts", "id", podcast, "views", 2)));
+    }
+
+    @Test
+    void showsUpdatedPodcastAndRemovesDeletedPodcastFromRanking() {
+        when(clock.instant()).thenReturn(Instant.parse("2026-05-01T12:00:00Z"));
+        int id = create("podcasts", Map.of("title", "Подкаст", "episodes", List.of()));
+        String path = "/api/podcasts/" + id;
+        request().get(path).then().statusCode(200).body("title", equalTo("Подкаст"));
+        request().get(path).then().statusCode(200).body("title", equalTo("Подкаст"));
+        request().get(RANKING).then().statusCode(200)
+                .body("$", contains(Map.of("type", "podcasts", "id", id, "views", 2)));
+
+        var episode = Map.of("number", 1, "title", "Выпуск", "audioUrl", "https://example.org/1", "durationSeconds", 10);
+        var update = Map.of("title", "Новый подкаст", "episodes", List.of(episode));
+        var expected = Map.of("id", id, "title", "Новый подкаст", "episodes", List.of(episode));
+        request().body(update).put(path).then().statusCode(200).body("$", equalTo(expected));
+        request().get(path).then().statusCode(200).body("$", equalTo(expected));
+
+        request().delete(path).then().statusCode(204);
+        problem(request().get(path), 404, path);
+        request().get(RANKING).then().statusCode(200).body("$", empty());
     }
 
     @Test
