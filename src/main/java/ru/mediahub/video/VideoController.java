@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
+import ru.mediahub.ranking.ViewRanking;
 
 import java.net.URI;
 import java.util.Set;
@@ -26,8 +29,10 @@ import java.util.Set;
 class VideoController {
     private static final Set<String> SORT_FIELDS = Set.of("id", "title", "url", "durationSeconds");
     private final VideoService videos;
+    private final ViewRanking ranking;
 
-    VideoController(VideoService videos) {
+    VideoController(VideoService videos, ViewRanking ranking) {
+        this.ranking = ranking;
         this.videos = videos;
     }
 
@@ -54,7 +59,9 @@ class VideoController {
 
     @GetMapping("/{id}")
     VideoResponse get(@PathVariable("id") long id) {
-        return videos.get(id);
+        VideoResponse response = videos.get(id);
+        ranking.recordView(new ContentRef(ContentType.VIDEOS, id));
+        return response;
     }
 
     @PutMapping("/{id}")

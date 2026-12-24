@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
+import ru.mediahub.ranking.ViewRanking;
 import ru.mediahub.podcast.PodcastService;
 import ru.mediahub.podcast.dto.PodcastRequest;
 import ru.mediahub.podcast.dto.PodcastResponse;
@@ -31,8 +34,10 @@ import java.util.Set;
 class PodcastController {
     private static final Set<String> SORT_FIELDS = Set.of("id", "title");
     private final PodcastService podcasts;
+    private final ViewRanking ranking;
 
-    PodcastController(PodcastService podcasts) {
+    PodcastController(PodcastService podcasts, ViewRanking ranking) {
+        this.ranking = ranking;
         this.podcasts = podcasts;
     }
 
@@ -59,7 +64,9 @@ class PodcastController {
 
     @GetMapping("/{id}")
     PodcastResponse get(@PathVariable("id") long id) {
-        return podcasts.get(id);
+        PodcastResponse response = podcasts.get(id);
+        ranking.recordView(new ContentRef(ContentType.PODCASTS, id));
+        return response;
     }
 
     @PutMapping("/{id}")

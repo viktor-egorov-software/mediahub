@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import ru.mediahub.content.ContentRef;
+import ru.mediahub.content.ContentType;
+import ru.mediahub.ranking.ViewRanking;
 
 import java.net.URI;
 import java.util.Set;
@@ -27,8 +30,10 @@ import java.util.Set;
 class ArticleController {
     private static final Set<String> SORT_FIELDS = Set.of("id", "title", "author", "publicationDate");
     private final ArticleService articles;
+    private final ViewRanking ranking;
 
-    ArticleController(ArticleService articles) {
+    ArticleController(ArticleService articles, ViewRanking ranking) {
+        this.ranking = ranking;
         this.articles = articles;
     }
 
@@ -55,7 +60,9 @@ class ArticleController {
 
     @GetMapping("/{id}")
     ArticleResponse get(@PathVariable("id") long id) {
-        return articles.get(id);
+        ArticleResponse response = articles.get(id);
+        ranking.recordView(new ContentRef(ContentType.ARTICLES, id));
+        return response;
     }
 
     @PutMapping("/{id}")

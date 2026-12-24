@@ -13,6 +13,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import ru.mediahub.MongoTestConfiguration;
+import ru.mediahub.RedisTestConfiguration;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -20,7 +21,7 @@ import static ru.mediahub.ApiAssertions.problem;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
-@Import(MongoTestConfiguration.class)
+@Import({MongoTestConfiguration.class, RedisTestConfiguration.class})
 class ArticleApiTest {
     private static final String BASE = "/api/articles";
     private static final String ARTICLE = """

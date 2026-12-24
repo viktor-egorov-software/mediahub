@@ -21,7 +21,7 @@ import static ru.mediahub.ApiAssertions.problem;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
-@Import(MongoTestConfiguration.class)
+@Import({MongoTestConfiguration.class, RedisTestConfiguration.class})
 class CatalogApiTest {
     private static final String VIDEOS = "/api/videos";
     private static final String PODCASTS = "/api/podcasts";
