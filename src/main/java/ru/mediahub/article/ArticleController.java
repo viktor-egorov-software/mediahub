@@ -1,6 +1,12 @@
 package ru.mediahub.article;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -20,11 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import ru.mediahub.content.ContentRef;
 import ru.mediahub.content.ContentType;
+import ru.mediahub.error.ApiProblem;
 import ru.mediahub.ranking.ViewRanking;
 
 import java.net.URI;
 import java.util.Set;
 
+@Tag(name = "Статьи")
+@ApiProblem.BadRequest
 @RestController
 @RequestMapping("/api/articles")
 class ArticleController {
@@ -37,14 +46,20 @@ class ArticleController {
         this.articles = articles;
     }
 
+    @Operation(summary = "Создать статью")
+    @ApiResponse(responseCode = "201", description = "Ресурс создан", useReturnTypeSchema = true,
+            headers = @Header(name = "Location", description = "Путь к созданному ресурсу", schema = @Schema(type = "string")))
     @PostMapping
     ResponseEntity<ArticleResponse> create(@Valid @RequestBody ArticleRequest request) {
         ArticleResponse article = articles.create(request);
         return ResponseEntity.created(URI.create("/api/articles/" + article.id())).body(article);
     }
 
+    @Operation(summary = "Страница статей",
+            description = "Сортировка по id, title, author или publicationDate. По умолчанию сначала новые по publicationDate, затем по убыванию id.")
+    @ApiResponse(responseCode = "200", description = "Успешный ответ", useReturnTypeSchema = true)
     @GetMapping
-    Page<ArticleSummary> list(@SortDefault(sort = "publicationDate", direction = Sort.Direction.DESC) Pageable pageable) {
+    Page<ArticleSummary> list(@SortDefault(sort = "publicationDate", direction = Sort.Direction.DESC) @ParameterObject Pageable pageable) {
         Sort sort = pageable.getSort();
         for (Sort.Order order : sort) {
             if (!SORT_FIELDS.contains(order.getProperty())) {
@@ -58,6 +73,9 @@ class ArticleController {
         return articles.list(PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort));
     }
 
+    @Operation(summary = "Получить статью")
+    @ApiProblem.NotFound
+    @ApiResponse(responseCode = "200", description = "Успешный ответ", useReturnTypeSchema = true)
     @GetMapping("/{id}")
     ArticleResponse get(@PathVariable("id") long id) {
         ArticleResponse response = articles.get(id);
@@ -65,11 +83,16 @@ class ArticleController {
         return response;
     }
 
+    @Operation(summary = "Заменить статью")
+    @ApiProblem.NotFound
+    @ApiResponse(responseCode = "200", description = "Успешный ответ", useReturnTypeSchema = true)
     @PutMapping("/{id}")
     ArticleResponse replace(@PathVariable("id") long id, @Valid @RequestBody ArticleRequest request) {
         return articles.replace(id, request);
     }
 
+    @Operation(summary = "Удалить статью")
+    @ApiProblem.NotFound
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable("id") long id) {
